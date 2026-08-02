@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mentorship Modality Inventory</title>
+<style>
+  :root{
+    --teal:#164a4c;
+    --teal2:#0f7f8c;
+    --pale:#f4f8f8;
+    --line:#d5e1e1;
+    --text:#243133;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#fff;color:var(--text);line-height:1.45}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 50px}
+  .hero{border-left:8px solid var(--teal);background:var(--pale);padding:22px 24px;border-radius:10px;margin-bottom:24px}
+  h1{color:var(--teal);margin:0 0 10px;font-size:30px}
+  h2{color:var(--teal);margin-top:30px}
+  .scale{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:16px}
+  .question{border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0;background:#fff}
+  .qtext{font-weight:600;margin-bottom:13px}
+  .choices{display:flex;gap:8px;flex-wrap:wrap}
+  .choice{position:relative}
+  .choice input{position:absolute;opacity:0;pointer-events:none}
+  .choice label{display:flex;align-items:center;justify-content:center;width:48px;height:42px;border:2px solid #b9caca;border-radius:8px;cursor:pointer;font-weight:700;background:#fff}
+  .choice input:checked + label{background:var(--teal);border-color:var(--teal);color:#fff}
+  .choice label:hover{border-color:var(--teal2)}
+  .anchors{font-size:12px;color:#5a6667;margin-top:8px;display:flex;justify-content:space-between;max-width:270px}
+  button{background:var(--teal);color:white;border:0;border-radius:8px;padding:14px 22px;font-size:17px;font-weight:700;cursor:pointer;margin-top:20px}
+  button:hover{opacity:.92}
+  #error{color:#a12622;font-weight:700;margin-top:12px}
+  #results{display:none;margin-top:28px;border:2px solid var(--teal);border-radius:12px;overflow:hidden}
+  .resultHead{background:var(--teal);color:white;padding:16px 20px;font-size:21px;font-weight:700}
+  .resultBody{padding:20px;background:#fff}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px}
+  th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:var(--pale);color:var(--teal)}
+  .preferred{background:#eef7f7;border-left:6px solid var(--teal);padding:14px 16px;border-radius:6px;margin-top:14px}
+  .small{font-size:13px;color:#5c6667}
+  @media(max-width:600px){h1{font-size:25px}.wrap{padding:18px 12px}.question{padding:15px}.choice label{width:44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Mentorship Modality Inventory</h1>
+    <p>Read each statement and select the response that best reflects your own understanding, experience, and positionality as a mentor. When you have answered all 20 items, select <strong>Calculate My Results</strong> to see your T.I.M.E. modality scores.</p>
+    <div class="scale"><strong>Scoring:</strong> 1 = Totally Disagree &nbsp; 2 = Somewhat Disagree &nbsp; 3 = Neither Agree nor Disagree &nbsp; 4 = Agree &nbsp; 5 = Totally Agree</div>
+  </div>
+
+  <form id="inventory">
+    <div id="questions"></div>
+    <button type="button" onclick="calculate()">Calculate My Results</button>
+    <div id="error" role="alert"></div>
+  </form>
+
+  <section id="results" aria-live="polite">
+    <div class="resultHead">Your Mentorship Modality Results</div>
+    <div class="resultBody">
+      <table>
+        <thead><tr><th>Mentorship Modality</th><th>Score</th></tr></thead>
+        <tbody id="scoreRows"></tbody>
+      </table>
+      <div id="preferred" class="preferred"></div>
+      <p class="small">A higher score indicates stronger alignment with that approach. Equal high scores indicate that you currently show equally strong preferences across those modalities.</p>
+      <button type="button" onclick="resetInventory()">Start Over</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const items = [
+"Mentorship is best viewed as a form of apprenticeship with the mentor serving as the experienced master.",
+"Hands-on (practical) real-world experiences provide the most effective way to develop a mentee’s skills.",
+"Stimulating critical thinking skills through good questioning techniques is necessary for successful mentoring.",
+"Developing trust is the most important aspect of successful mentorship.",
+"To be effective, mentoring should take place over a longer period of time.",
+"Good mentoring should see both the mentor and mentee learning from (and with) each other.",
+"There needs to be opportunity for the mentee to teach or exchange knowledge with the mentor.",
+"Ideally there should be a generational difference (gap) between mentor and mentee.",
+"Mentoring should include knowledge sharing from multiple perspectives.",
+"Regular feedback cycles focused on goal setting is a good way to foster continuous learning for a mentee.",
+"The mentor and mentee should collaborate on setting realistic and attainable goals.",
+"Mentors should teach the mentee specific cognitive strategies to promote problem solving, critical thinking and knowledge recall.",
+"To be effective, any feedback must “feed-forward” to improve future learning outcomes.",
+"It is important that ample time be given to focus on metacognition, problem-solving skills and the application of knowledge.",
+"Mentorship must leverage self-inquiry, awareness of thought processes and self-directed learning.",
+"Mentorship must include elements of cultural awareness, diversity and inclusion training.",
+"Opportunities for mentor and mentee to engage in cross-cultural experiences are important for promoting deeper understanding of each other’s backgrounds.",
+"The sharing of cultural narratives (story-telling) is a key part of successful mentorship.",
+"Human connection, creating a sense of belonging and breaking down stereotypes are essential to effective mentorship.",
+"To be effective, mentoring pairings should seek like-minded individuals with similar cultural backgrounds and beliefs."
+];
+
+const qWrap = document.getElementById("questions");
+items.forEach((text,i)=>{
+  const n=i+1;
+  const div=document.createElement("div");
+  div.className="question";
+  let choices="";
+  for(let v=1;v<=5;v++){
+    choices += `<span class="choice"><input type="radio" id="q${n}_${v}" name="q${n}" value="${v}"><label for="q${n}_${v}">${v}</label></span>`;
+  }
+  div.innerHTML=`<div class="qtext">${n}. ${text}</div><div class="choices">${choices}</div><div class="anchors"><span>Totally Disagree</span><span>Totally Agree</span></div>`;
+  qWrap.appendChild(div);
+});
+
+function sumRange(start,end){
+  let total=0;
+  for(let i=start;i<=end;i++) total += Number(document.querySelector(`input[name="q${i}"]:checked`).value);
+  return total;
+}
+
+function calculate(){
+  document.getElementById("error").textContent="";
+  for(let i=1;i<=20;i++){
+    if(!document.querySelector(`input[name="q${i}"]:checked`)){
+      document.getElementById("error").textContent=`Please answer question ${i} before calculating your results.`;
+      document.querySelector(`input[name="q${i}"]`).closest(".question").scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+  }
+  const scores = {
+    "Traditional": sumRange(1,5),
+    "Interdependent": sumRange(6,10),
+    "Metacognitive": sumRange(11,15),
+    "Environmental": sumRange(16,20)
+  };
+  document.getElementById("scoreRows").innerHTML = Object.entries(scores).map(([k,v])=>`<tr><td>${k}</td><td><strong>${v}</strong> / 25</td></tr>`).join("");
+  const max=Math.max(...Object.values(scores));
+  const top=Object.keys(scores).filter(k=>scores[k]===max);
+  const label=top.length===1 ? `Your preferred mentorship modality is <strong>${top[0]}</strong>.` :
+    `Your highest score is shared by <strong>${top.join(" and ")}</strong>, suggesting a blended preference across these approaches.`;
+  document.getElementById("preferred").innerHTML=label;
+  const r=document.getElementById("results");
+  r.style.display="block";
+  r.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function resetInventory(){
+  document.getElementById("inventory").reset();
+  document.getElementById("results").style.display="none";
+  document.getElementById("error").textContent="";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+</script>
+</body>
+</html>
